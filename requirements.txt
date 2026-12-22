@@ -1,0 +1,8 @@
+pandas>=2.2.0,<3
+numpy>=2.0.0,<3
+scipy>=1.13.0,<2
+matplotlib>=3.8.0,<4
+seaborn>=0.13.0,<0.14
+scikit-learn==1.10.0
+joblib==1.6.0
+streamlit>=1.40.0,<2

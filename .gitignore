@@ -1,0 +1,25 @@
+# Python cache & bytecode
+__pycache__/
+*.pyc
+
+# Jupyter & testing caches
+.ipynb_checkpoints/
+.pytest_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment variables & Streamlit secrets
+.env
+.streamlit/secrets.toml
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+# File placeholder template yang tidak dipakai
+model/contoh.joblib
+contoh_requirements.txt
+contoh-dashboard.jpg
