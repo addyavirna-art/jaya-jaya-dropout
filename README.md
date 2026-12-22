@@ -82,8 +82,7 @@ pip install -r requirements.txt
 
 *Business dashboard* dibangun menggunakan sumber data **`data/dashboard_students.csv`** (**4.424 baris × 57 kolom**, `0` missing value, `0` `NaN`/`inf`) yang telah memetakan kode angka mentah menjadi label yang mudah dibaca (`Course_name`, `Tuition_status`, `Debtor_label`, `Scholarship_label`, `Attendance_label`, `Gender_label`, `Age_group`) serta menambahkan rasio kelulusan aman (`Sem1_pass_rate`, `Sem2_pass_rate`, `Overall_pass_rate`, `Zero_approved_sem1`, `Zero_approved_sem2`).
 
-- **Tautan Dashboard:** `[LINK_DASHBOARD]` *(isi tautan publik Looker Studio / Tableau Public / Metabase; jika memakai Metabase dengan login, cantumkan email & password akun demo non-pribadi di sini).*
-- **Akses / Kredensial Demo:** `[Tidak diperlukan jika publik / Isi kredensial demo Metabase jika diperlukan]`
+- **Tautan Dashboard & Akses:** Tidak ada tautan publik terpisah; ringkasan visualisasi tersedia pada `addya_virna-dashboard-1.png` s.d. `addya_virna-dashboard-6.png` serta tab Ringkasan Model & Insight di aplikasi Streamlit.
 - **Daftar Screenshot Wajib:**
   - `addya_virna-dashboard-1.png` — Overview KPI (total mahasiswa, distribusi `Status`, *overall dropout rate*).
   - `addya_virna-dashboard-2.png` — Proporsi *dropout* per faktor finansial (`Tuition_status`, `Debtor_label`, `Scholarship_label`).
@@ -104,7 +103,7 @@ Prototipe sistem prediksi berbasis **Streamlit** (`app.py`) memuat **`model/drop
 3. **Ringkasan Model & Insight:** Metrik evaluasi dari bundle model, *confusion matrix* (`X_test`, `n=726`), *top 12 permutation importance*, ringkasan distribusi risiko **794 mahasiswa `Enrolled`**, serta catatan metodologi & etika penggunaan.
 
 **Tautan Aplikasi (Streamlit Community Cloud):**
-- `[LINK_STREAMLIT_CLOUD]` *(ganti dengan URL publik `https://<nama-aplikasi>.streamlit.app` yang aktif dan terverifikasi di mode Incognito)*
+- `https://jaya-jaya-dropout-addya.streamlit.app/`
 
 **Menjalankan secara lokal:**
 ```bash
@@ -151,14 +150,14 @@ Dua model dibandingkan di dalam `Pipeline` + `ColumnTransformer` dengan *5-Fold 
 
 1. **Skala Permasalahan Nyata:** Dari **4.424 mahasiswa**, sebanyak **1.421 (32,12%)** mengalami *dropout*, **2.209 (49,93%)** lulus, dan **794 (17,95%)** masih berstatus `Enrolled`.
 2. **Faktor Finansial & Akademik Awal Paling Menonjol:**
-   - Mahasiswa dengan **tunggakan biaya kuliah** mengalami *dropout* **86,55%** (vs **24,74%** lancar), dan mahasiswa berstatus **debitur** sebesar **62,03%** (vs **28,28%**). Di sisi lain, status **penerima beasiswa berasosiasi dengan** tingkat *dropout* yang jauh lebih rendah (**12,19%** vs **38,71%**), meski hubungan ini perlu ditafsirkan sebagai asosiasi historis (bukan klaim sebab-akibat langsung).
-   - Mahasiswa dengan **0 mata kuliah lulus** memiliki tingkat *dropout* **79,4%** di Semester 1 dan **83,6%** di Semester 2. Ketika difilter hanya untuk `grade > 0`, selisih rata-rata nilai `Dropout` vs `Graduate` relatif kecil (`12,12` vs `13,10` di Sem 1), menegaskan bahwa **ketidakaktifan akademik / gagal meluluskan MK** merupakan indikator yang jauh lebih kuat.
-3. **Segmen Rentan:** Kelompok usia **≥26 tahun** (>50% *dropout*, puncak **59,79%** pada usia 26–30 th), mahasiswa **kelas malam** (**42,86%** vs **30,80%** pagi/siang), **laki-laki** (**45,05%** vs **25,10%** perempuan), serta beberapa program studi dengan tingkat *dropout* >50%: *Equinculture* (**55,3%**, `n=141`), *Informatics Engineering* (**54,1%**, `n=170`), dan *Management (Evening)* (**50,7%**, `n=268`). (*Biofuel Production Tech* mencatat **66,7%**, namun perlu kehati-hatian karena ukuran sampel sangat kecil, `n=12`.)
+  - Mahasiswa dengan **tunggakan biaya kuliah** mengalami *dropout* **86,55%** (vs **24,74%** lancar), dan mahasiswa berstatus **debitur** sebesar **62,03%** (vs **28,28%**). Di sisi lain, status **penerima beasiswa berasosiasi dengan** tingkat *dropout* yang jauh lebih rendah (**12,19%** vs **38,71%**), meski hubungan ini perlu ditafsirkan sebagai asosiasi historis (bukan klaim sebab-akibat langsung).
+  - Mahasiswa dengan **0 mata kuliah lulus** memiliki tingkat *dropout* **79,4%** di Semester 1 dan **83,6%** di Semester 2. Ketika difilter hanya untuk `grade > 0`, selisih rata-rata nilai `Dropout` vs `Graduate` relatif kecil (`12,12` vs `13,10` di Sem 1), menegaskan bahwa **ketidakaktifan akademik / gagal meluluskan MK** merupakan indikator yang jauh lebih kuat.
+3. **Segmen Rentan:** Kelompok usia **≥26 tahun** (>50% *dropout*, puncak **59,79%** pada usia 26–30 th), mahasiswa **kelas malam** (**42,86%** vs **30,80%** pagi/siang), **laki-laki** (**45,05%** vs **25,10%** perempuan), serta beberapa program studi dengan tingkat *dropout* >50%: *Equiculture* (**55,3%**, `n=141`), *Informatics Engineering* (**54,1%**, `n=170`), dan *Management (Evening)* (**50,7%**, `n=268`). (*Biofuel Production Tech* mencatat **66,7%**, namun perlu kehati-hatian karena ukuran sampel sangat kecil, `n=12`.)
 4. **Kesiapan Sistem *Early Warning*:** Pipeline final **`Logistic Regression`** tersimpan di **`model/dropout_pipeline.joblib`** dengan **`CV PR-AUC = 0,9437`**, **`Test ROC-AUC = 0,9758`**, **`Test PR-AUC = 0,9737`**, serta **`Recall Dropout = 0,9261`** dan **`F1 = 0,9053`** pada threshold CV **`0,4382`** (`n=726`, tanpa indikasi *overfitting*), dan telah digunakan untuk memeringkat **794 mahasiswa `Enrolled`** (`261` Tinggi, `211` Sedang, `322` Rendah).
 
 ### Rekomendasi Action Items
 - **Intervensi Tunggakan Biaya Kuliah & Evaluasi Bantuan Beasiswa:** Terapkan peringatan otomatis sebelum jatuh tempo pembayaran dan sediakan skema cicilan/penangguhan biaya kuliah bagi mahasiswa yang menunggak (`Tuition_fees_up_to_date = 0`) atau berstatus debitur (`Debtor = 1`), sambil mengevaluasi efektivitas program beasiswa secara lebih mendalam mengingat asosiasi historisnya dengan retensi tinggi (**12,19%** *dropout*).
 - **Sistem Peringatan Dini MK Lulus Semester 1–2:** Jadwalkan *early academic check-in* setiap pertengahan dan akhir semester untuk mahasiswa yang gagal mengikuti evaluasi atau terancam **0 MK lulus**, lengkap dengan dukungan *tutoring*, remedial, atau penyesuaian beban SKS.
 - **Dukungan Fleksibel untuk Mahasiswa Usia ≥26 Tahun & Kelas Malam:** Sediakan layanan akademik dan konseling di luar jam kerja, materi rekaman/asinkron, serta opsi jadwal belajar yang fleksibel bagi mahasiswa dewasa dan kelas malam.
-- **Audit & Pendampingan Khusus Program Studi Berisiko Tinggi:** Evaluasi kurikulum, beban evaluasi, dan metode pengajaran pada prodi dengan *dropout* >50% (*Equinculture*, *Informatics Engineering*, *Management (Evening)*), serta replikasi praktik baik dari prodi berkinerja retensi tinggi seperti *Nursing* (**15,4%**) dan *Social Service* (**18,3%**).
+- **Audit & Pendampingan Khusus Program Studi Berisiko Tinggi:** Evaluasi kurikulum, beban evaluasi, dan metode pengajaran pada prodi dengan *dropout* >50% (*Equiculture*, *Informatics Engineering*, *Management (Evening)*), serta replikasi praktik baik dari prodi berkinerja retensi tinggi seperti *Nursing* (**15,4%**) dan *Social Service* (**18,3%**).
 - **Operasionalisasi Rutin Peringkat Risiko `Enrolled`:** Gunakan `outputs/enrolled_risk_ranking.csv` dan tab *Batch Prediction* pada `app.py` tiap akhir tahun pertama untuk memprioritaskan pendampingan bagi **261 mahasiswa `Enrolled` kategori Risiko Tinggi (`≥ 0,65`)** terlebih dahulu, lalu evaluasi dan latih ulang model secara berkala dengan data kohort terbaru.
