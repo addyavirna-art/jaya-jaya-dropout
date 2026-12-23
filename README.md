@@ -82,14 +82,14 @@ pip install -r requirements.txt
 
 *Business dashboard* dibangun menggunakan sumber data **`data/dashboard_students.csv`** (**4.424 baris × 57 kolom**, `0` missing value, `0` `NaN`/`inf`) yang telah memetakan kode angka mentah menjadi label yang mudah dibaca (`Course_name`, `Tuition_status`, `Debtor_label`, `Scholarship_label`, `Attendance_label`, `Gender_label`, `Age_group`) serta menambahkan rasio kelulusan aman (`Sem1_pass_rate`, `Sem2_pass_rate`, `Overall_pass_rate`, `Zero_approved_sem1`, `Zero_approved_sem2`).
 
-- **Tautan Dashboard & Akses:** Tidak ada tautan publik terpisah; ringkasan visualisasi tersedia pada `addya_virna-dashboard-1.png` s.d. `addya_virna-dashboard-6.png` serta tab Ringkasan Model & Insight di aplikasi Streamlit.
+- **Tautan Dashboard & Akses:** https://jaya-jaya-dropout-addya.streamlit.app/ (tersedia langsung pada tab **"Business Dashboard"** dan **"Ringkasan Model & Insight"**, dapat diakses publik tanpa login).
 - **Daftar Screenshot Wajib:**
-  - `addya_virna-dashboard-1.png` — Overview KPI (total mahasiswa, distribusi `Status`, *overall dropout rate*).
-  - `addya_virna-dashboard-2.png` — Proporsi *dropout* per faktor finansial (`Tuition_status`, `Debtor_label`, `Scholarship_label`).
-  - `addya_virna-dashboard-3.png` — Proporsi *dropout* per faktor demografis & jadwal (`Age_group`, `Gender_label`, `Attendance_label`).
-  - `addya_virna-dashboard-4.png` — Peringkat tingkat *dropout* per program studi (`Course_name` beserta `n` sampel).
-  - `addya_virna-dashboard-5.png` — Performa akademik Semester 1 & 2 (`Sem1_pass_rate`, `Sem2_pass_rate`, indikator `0 MK lulus`).
-  - `addya_virna-dashboard-6.png` — Simulasi filter interaktif aktif (menunjukkan pembaruan KPI & grafik secara dinamis).
+  - `addya_virna-dashboard-1.png` — Overview KPI pada tab *Business Dashboard* (total mahasiswa, jumlah & persentase `Graduate`, `Dropout`, `Enrolled`, serta rata-rata *dropout* kampus).
+  - `addya_virna-dashboard-2.png` — Proporsi *dropout* dan status akhir berdasarkan kelancaran pembayaran biaya kuliah (`Tuition_status`).
+  - `addya_virna-dashboard-3.png` — Distribusi `Status` dan risiko *dropout* berdasarkan kelompok usia (`Age_group`).
+  - `addya_virna-dashboard-4.png` — Peringkat tingkat *dropout* per program studi (`Course_name` beserta `n` sampel) dibandingkan garis vertikal rata-rata *dropout* kampus.
+  - `addya_virna-dashboard-5.png` — Tampilan filter interaktif aktif (`Course_name`, `Status`, `Tuition_status`, `Scholarship_label`, `Age_group`) yang memperbarui KPI dan grafik secara dinamis.
+  - `addya_virna-dashboard-6.png` — Ringkasan model & risiko pada tab *Ringkasan Model & Insight* (metrik evaluasi, *confusion matrix*, *permutation importance*, dan distribusi risiko mahasiswa `Enrolled`).
 - **Komponen Monitoring Utama:**
   - **KPI:** Total mahasiswa (`4.424`), `Graduate` (`2.209` / `49,93%`), `Dropout` (`1.421` / `32,12%`), `Enrolled` (`794` / `17,95%`).
   - **Visualisasi & Filter Interaktif:** Filter berdasarkan `Course_name`, `Status`, `Tuition_status`, `Debtor_label`, `Scholarship_label`, `Attendance_label`, dan `Age_group` untuk memantau perubahan tingkat *dropout* di tiap segmen.

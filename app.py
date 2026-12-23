@@ -5,6 +5,7 @@ from pathlib import Path
 
 import joblib
 import matplotlib.pyplot as plt
+import matplotlib.ticker as mtick
 import numpy as np
 import pandas as pd
 import seaborn as sns
@@ -18,6 +19,7 @@ BASE_DIR = Path(__file__).resolve().parent
 MODEL_PATH = BASE_DIR / "model" / "dropout_pipeline.joblib"
 DATA_PATH = BASE_DIR / "data" / "data.csv"
 ENROLLED_RANKING_PATH = BASE_DIR / "outputs" / "enrolled_risk_ranking.csv"
+DASHBOARD_DATA_PATH = BASE_DIR / "data" / "dashboard_students.csv"
 
 # 36 fitur kanonik dari notebook.ipynb (wajib sama jumlah, nama, & urutan)
 EXPECTED_MODEL_FEATURES = [
@@ -398,6 +400,17 @@ def load_enrolled_examples(ranking_path_str: str, data_path_str: str) -> tuple[p
     return ranking_df, raw_df
 
 
+@st.cache_data(show_spinner=False)
+def load_dashboard_data(path_str: str) -> pd.DataFrame:
+    d_path = Path(path_str)
+    if not d_path.exists():
+        return pd.DataFrame()
+    try:
+        return pd.read_csv(d_path)
+    except Exception:
+        return pd.DataFrame()
+
+
 def classify_risk(prob: float, low_max: float, med_max: float) -> str:
     if prob < low_max:
         return "Rendah"
@@ -559,8 +572,13 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_single, tab_batch, tab_summary = st.tabs(
-    ["🎯 Prediksi Individual", "📂 Batch Prediction (CSV)", "📊 Ringkasan Model & Insight"]
+tab_single, tab_batch, tab_summary, tab_dashboard = st.tabs(
+    [
+        "🎯 Prediksi Individual",
+        "📂 Batch Prediction (CSV)",
+        "📊 Ringkasan Model & Insight",
+        "📈 Business Dashboard",
+    ]
 )
 
 # ------------------------------------------------------------------------------
@@ -1040,3 +1058,235 @@ with tab_summary:
         "sinyal peringatan dini** (*early warning*) untuk mendukung bimbingan akademik, konseling, atau opsi keringanan biaya — "
         "**bukan** keputusan administratif otomatis."
     )
+
+# ------------------------------------------------------------------------------
+# TAB 4: BUSINESS DASHBOARD (INTERAKTIF)
+# ------------------------------------------------------------------------------
+with tab_dashboard:
+    st.markdown("#### Business Dashboard — Monitoring Student Dropout")
+    st.caption(
+        "Eksplorasi interaktif berbasis `data/dashboard_students.csv` untuk memantau profil retensi, "
+        "faktor finansial, kelompok usia, dan peringkat risiko antar program studi di Jaya Jaya Institut."
+    )
+
+    dash_df = load_dashboard_data(str(DASHBOARD_DATA_PATH))
+    required_dash_cols = ["Course_name", "Status", "Tuition_status", "Scholarship_label", "Age_group"]
+
+    if dash_df.empty:
+        st.warning(
+            f"File dataset dashboard tidak ditemukan atau gagal dimuat di `{DASHBOARD_DATA_PATH.name}`. "
+            "Pastikan `data/dashboard_students.csv` tersedia pada repositori untuk menampilkan visualisasi interaktif."
+        )
+    elif any(c not in dash_df.columns for c in required_dash_cols):
+        missing_dash = [c for c in required_dash_cols if c not in dash_df.columns]
+        st.warning(
+            "Kolom yang dibutuhkan pada `data/dashboard_students.csv` belum lengkap: "
+            + ", ".join(f"`{c}`" for c in missing_dash)
+        )
+    else:
+        status_order = ["Graduate", "Enrolled", "Dropout"]
+        status_colors = {
+            "Graduate": "#2E8B7D",
+            "Enrolled": "#E5A93B",
+            "Dropout": "#D94A4A",
+        }
+        age_order_pref = ["17-20 th", "21-25 th", "26-30 th", "31-40 th", ">40 th"]
+        age_options = [a for a in age_order_pref if a in set(dash_df["Age_group"].dropna().astype(str))]
+        extra_ages = sorted(set(dash_df["Age_group"].dropna().astype(str)) - set(age_options))
+        age_options.extend(extra_ages)
+
+        course_options = sorted(dash_df["Course_name"].dropna().astype(str).unique().tolist())
+        status_options = [s for s in status_order if s in set(dash_df["Status"].dropna().astype(str))]
+        tuition_options = sorted(dash_df["Tuition_status"].dropna().astype(str).unique().tolist())
+        scholarship_options = sorted(dash_df["Scholarship_label"].dropna().astype(str).unique().tolist())
+
+        # Rata-rata dropout seluruh kampus (benchmark tetap)
+        campus_dropout_pct = float((dash_df["Status"] == "Dropout").mean() * 100)
+
+        with st.expander("🔎 Filter Interaktif Dashboard", expanded=True):
+            fc1, fc2, fc3 = st.columns([1.4, 1.0, 1.0])
+            with fc1:
+                sel_courses = st.multiselect(
+                    "Program Studi (`Course_name`)",
+                    options=course_options,
+                    default=course_options,
+                    key="dash_filter_course",
+                )
+            with fc2:
+                sel_statuses = st.multiselect(
+                    "Status Akhir (`Status`)",
+                    options=status_options,
+                    default=status_options,
+                    key="dash_filter_status",
+                )
+            with fc3:
+                sel_tuition = st.multiselect(
+                    "Biaya Kuliah (`Tuition_status`)",
+                    options=tuition_options,
+                    default=tuition_options,
+                    key="dash_filter_tuition",
+                )
+
+            fc4, fc5 = st.columns(2)
+            with fc4:
+                sel_scholarship = st.multiselect(
+                    "Penerima Beasiswa (`Scholarship_label`)",
+                    options=scholarship_options,
+                    default=scholarship_options,
+                    key="dash_filter_scholarship",
+                )
+            with fc5:
+                sel_age = st.multiselect(
+                    "Kelompok Usia (`Age_group`)",
+                    options=age_options,
+                    default=age_options,
+                    key="dash_filter_age",
+                )
+
+        filtered_df = dash_df[
+            dash_df["Course_name"].astype(str).isin(sel_courses)
+            & dash_df["Status"].astype(str).isin(sel_statuses)
+            & dash_df["Tuition_status"].astype(str).isin(sel_tuition)
+            & dash_df["Scholarship_label"].astype(str).isin(sel_scholarship)
+            & dash_df["Age_group"].astype(str).isin(sel_age)
+        ].copy()
+
+        if filtered_df.empty:
+            st.info("Tidak ada data yang cocok dengan kombinasi filter saat ini. Silakan perluas pilihan filter di atas.")
+        else:
+            # --- KPI Cards ---
+            n_total = len(filtered_df)
+            n_grad = int((filtered_df["Status"] == "Graduate").sum())
+            n_drop = int((filtered_df["Status"] == "Dropout").sum())
+            n_enr = int((filtered_df["Status"] == "Enrolled").sum())
+            pct_grad = n_grad / n_total * 100
+            pct_drop = n_drop / n_total * 100
+            pct_enr = n_enr / n_total * 100
+
+            k1, k2, k3, k4, k5 = st.columns(5)
+            k1.metric("Total Mahasiswa", f"{n_total:,}", f"dari {len(dash_df):,}" if n_total != len(dash_df) else "100% populasi")
+            k2.metric("🟢 Graduate", f"{n_grad:,}", f"{pct_grad:.2f}%")
+            k3.metric("🔴 Dropout", f"{n_drop:,}", f"{pct_drop:.2f}%")
+            k4.metric("🟡 Enrolled", f"{n_enr:,}", f"{pct_enr:.2f}%")
+            k5.metric("Rata-rata Dropout Kampus", f"{campus_dropout_pct:.2f}%", f"{pct_drop - campus_dropout_pct:+.2f} pp" if n_total != len(dash_df) else "Benchmark")
+
+            st.divider()
+
+            # --- Chart 1 & Chart 2 ---
+            col_c1, col_c2 = st.columns(2)
+
+            with col_c1:
+                st.markdown("##### 1. Proporsi Status per Kelancaran Biaya Kuliah")
+                ct_tuition = (
+                    pd.crosstab(filtered_df["Tuition_status"], filtered_df["Status"], normalize="index")
+                    .reindex(columns=status_order, fill_value=0.0)
+                    * 100
+                )
+                t_counts = filtered_df["Tuition_status"].value_counts()
+                y_labels = [f"{idx}\n(n={int(t_counts.get(idx, 0)):,})" for idx in ct_tuition.index]
+
+                fig_t, ax_t = plt.subplots(figsize=(6.4, 3.8))
+                left = np.zeros(len(ct_tuition))
+                for st_name in status_order:
+                    vals = ct_tuition[st_name].to_numpy()
+                    ax_t.barh(y_labels, vals, left=left, color=status_colors[st_name], height=0.52, edgecolor="white", label=st_name)
+                    for i, v in enumerate(vals):
+                        if v >= 8.0:
+                            ax_t.text(left[i] + v / 2, i, f"{v:.1f}%", ha="center", va="center", color="white", fontweight="bold", fontsize=8.8)
+                    left += vals
+                ax_t.set_xlim(0, 100)
+                ax_t.xaxis.set_major_formatter(mtick.PercentFormatter())
+                ax_t.set_xlabel("Proporsi Mahasiswa (%)")
+                ax_t.spines["top"].set_visible(False)
+                ax_t.spines["right"].set_visible(False)
+                ax_t.grid(axis="x", linestyle="--", alpha=0.45)
+                ax_t.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.15), fontsize=8.8)
+                plt.tight_layout()
+                st.pyplot(fig_t)
+                plt.close(fig_t)
+
+            with col_c2:
+                st.markdown("##### 2. Distribusi Status per Kelompok Usia")
+                ordered_ages_in_filt = [a for a in age_options if a in set(filtered_df["Age_group"].astype(str))]
+                ct_age = (
+                    pd.crosstab(filtered_df["Age_group"], filtered_df["Status"], normalize="index")
+                    .reindex(index=ordered_ages_in_filt, columns=status_order, fill_value=0.0)
+                    * 100
+                )
+                a_counts = filtered_df["Age_group"].value_counts()
+                x_labels = [f"{idx}\n(n={int(a_counts.get(idx, 0)):,})" for idx in ct_age.index]
+
+                fig_a, ax_a = plt.subplots(figsize=(6.4, 3.8))
+                bottom = np.zeros(len(ct_age))
+                x_pos = np.arange(len(ct_age))
+                for st_name in status_order:
+                    vals = ct_age[st_name].to_numpy()
+                    ax_a.bar(x_pos, vals, bottom=bottom, color=status_colors[st_name], width=0.58, edgecolor="white", label=st_name)
+                    for i, v in enumerate(vals):
+                        if v >= 9.0:
+                            ax_a.text(x_pos[i], bottom[i] + v / 2, f"{v:.1f}%", ha="center", va="center", color="white", fontweight="bold", fontsize=8.0)
+                    bottom += vals
+                ax_a.set_xticks(x_pos)
+                ax_a.set_xticklabels(x_labels, fontsize=8.2)
+                ax_a.set_ylim(0, 100)
+                ax_a.yaxis.set_major_formatter(mtick.PercentFormatter())
+                ax_a.set_ylabel("Proporsi Mahasiswa (%)")
+                ax_a.spines["top"].set_visible(False)
+                ax_a.spines["right"].set_visible(False)
+                ax_a.grid(axis="y", linestyle="--", alpha=0.45)
+                ax_a.legend(frameon=False, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.15), fontsize=8.8)
+                plt.tight_layout()
+                st.pyplot(fig_a)
+                plt.close(fig_a)
+
+            # --- Chart 3: Peringkat Dropout per Course_name ---
+            st.markdown("##### 3. Peringkat Tingkat Dropout per Program Studi")
+            course_stats = (
+                filtered_df.groupby("Course_name")["Status"]
+                .agg(total="count", dropout_pct=lambda s: (s == "Dropout").mean() * 100)
+                .sort_values(["dropout_pct", "total"], ascending=[True, True])
+            )
+            bar_colors = [
+                "#D94A4A" if v >= 45 else ("#E5A93B" if v >= campus_dropout_pct else "#2E8B7D")
+                for v in course_stats["dropout_pct"]
+            ]
+
+            fig_c_height = max(4.2, len(course_stats) * 0.36 + 1.1)
+            fig_c, ax_c = plt.subplots(figsize=(10.5, fig_c_height))
+            bars_c = ax_c.barh(course_stats.index, course_stats["dropout_pct"], color=bar_colors, height=0.66, zorder=2)
+            ax_c.axvline(
+                campus_dropout_pct,
+                color="#2F3640",
+                linestyle="--",
+                linewidth=1.4,
+                zorder=1,
+                label=f"Rata-rata dropout kampus ({campus_dropout_pct:.2f}%)",
+            )
+            max_pct = max(float(course_stats["dropout_pct"].max()), campus_dropout_pct, 10.0)
+            for bar, pct_val, n_val in zip(bars_c, course_stats["dropout_pct"], course_stats["total"]):
+                ax_c.text(
+                    pct_val + max_pct * 0.012,
+                    bar.get_y() + bar.get_height() / 2,
+                    f"{pct_val:.1f}%  (n={int(n_val):,})",
+                    va="center",
+                    fontsize=8.5,
+                    color="#222831",
+                    zorder=4,
+                    bbox=dict(facecolor="white", edgecolor="none", pad=1.0, alpha=0.88),
+                )
+            ax_c.set_xlim(0, max_pct * 1.24)
+            ax_c.xaxis.set_major_formatter(mtick.PercentFormatter())
+            ax_c.set_xlabel("Tingkat Dropout (%)")
+            ax_c.spines["top"].set_visible(False)
+            ax_c.spines["right"].set_visible(False)
+            ax_c.grid(axis="x", linestyle="--", alpha=0.45)
+            ax_c.legend(frameon=False, loc="lower right")
+            plt.tight_layout()
+            st.pyplot(fig_c)
+            plt.close(fig_c)
+
+            st.caption(
+                "Catatan: Merah = ≥45% dropout, Kuning = di atas rata-rata kampus, Hijau = di bawah rata-rata kampus. "
+                "Perhatikan ukuran sampel `n` pada tiap program studi (mis. sampel kecil memiliki variasi persentase lebih tinggi). "
+                "Pola historis penerima beasiswa bersifat asosiatif, bukan klaim sebab-akibat langsung."
+            )
